@@ -53,15 +53,18 @@ async def send_whatsapp_message(to: str, message: str):
 # Store active chats
 active_chats = {}
 
-async def process_message_with_gemini(phone_number: str, user_message: str) -> str:
+async def process_message_with_gemini(phone_number: str, profile_name: str, user_message: str) -> str:
     """Envia a mensagem do usuário para o Gemini mantendo o histórico da conversa."""
     try:
         # Se for a primeira vez que o usuário manda mensagem, cria uma sessão de chat
         if phone_number not in active_chats:
+            # Personaliza o prompt do sistema para incluir o nome do cliente
+            custom_prompt = SYSTEM_PROMPT + f"\n\n[INFORMAÇÃO DO SISTEMA]: O nome do cliente com quem você está falando agora no WhatsApp é '{profile_name}'. Sempre que possível, seja caloroso e chame-o pelo nome."
+            
             active_chats[phone_number] = client.chats.create(
                 model='gemini-2.5-flash',
                 config=genai.types.GenerateContentConfig(
-                    system_instruction=SYSTEM_PROMPT,
+                    system_instruction=custom_prompt,
                     temperature=0.7,
                 )
             )
@@ -106,12 +109,18 @@ async def receive_webhook(request: Request):
                         message = messages[0]
                         phone_number = message.get("from")
                         
+                        # Extrai o nome do perfil do WhatsApp
+                        contacts = value.get("contacts", [])
+                        profile_name = "Cliente"
+                        if contacts:
+                            profile_name = contacts[0].get("profile", {}).get("name", "Cliente")
+                        
                         if message.get("type") == "text":
                             text = message.get("text", {}).get("body")
-                            logger.info(f"Mensagem recebida de {phone_number}: {text}")
+                            logger.info(f"Mensagem recebida de {phone_number} ({profile_name}): {text}")
                             
                             # Processa com IA
-                            ai_response = await process_message_with_gemini(phone_number, text)
+                            ai_response = await process_message_with_gemini(phone_number, profile_name, text)
                             
                             # Envia resposta
                             await send_whatsapp_message(phone_number, ai_response)
