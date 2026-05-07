@@ -59,7 +59,7 @@ async def process_message_with_gemini(phone_number: str, user_message: str) -> s
         # Se for a primeira vez que o usuário manda mensagem, cria uma sessão de chat
         if phone_number not in active_chats:
             active_chats[phone_number] = client.chats.create(
-                model='gemini-2.0-flash',
+                model='gemini-2.5-flash',
                 config=genai.types.GenerateContentConfig(
                     system_instruction=SYSTEM_PROMPT,
                     temperature=0.7,
